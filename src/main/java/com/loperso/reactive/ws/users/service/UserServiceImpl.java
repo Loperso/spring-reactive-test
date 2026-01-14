@@ -1,5 +1,6 @@
 package com.loperso.reactive.ws.users.service;
 
+import com.loperso.reactive.ws.users.config.SinksConfig;
 import com.loperso.reactive.ws.users.data.UserEntity;
 import com.loperso.reactive.ws.users.dto.CreateUserRequest;
 import com.loperso.reactive.ws.users.dto.UserResponse;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 import reactor.core.scheduler.Schedulers;
 
 import java.util.ArrayList;
@@ -30,6 +32,9 @@ public class UserServiceImpl implements UserService{
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    Sinks.Many<UserResponse> usersSink;
 
     @Override
     public Mono<UserResponse> createUser(Mono<CreateUserRequest> createUserRequestMono) {
@@ -47,7 +52,8 @@ public class UserServiceImpl implements UserService{
                         .firstName(userEntity.getFirstName())
                         .lastName(userEntity.getLastName())
                         .email(userEntity.getEmail())
-                        .build());
+                        .build())
+                .doOnSuccess(savedUser -> usersSink.tryEmitNext(savedUser));
     }
 
     @Override
@@ -82,5 +88,12 @@ public class UserServiceImpl implements UserService{
                         .password(userEntity.getPassword())
                         .authorities(new ArrayList<>())
                         .build());
+    }
+
+    @Override
+    public Flux<UserResponse> streamUser() {
+        return usersSink.asFlux()
+                .publish()
+                .autoConnect(1);
     }
 }

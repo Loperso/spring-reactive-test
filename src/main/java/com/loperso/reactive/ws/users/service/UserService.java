@@ -14,4 +14,6 @@ public interface UserService extends ReactiveUserDetailsService {
     Mono<UserResponse> getUser(UUID id);
 
     Flux<UserResponse> findAll(int page, int limit);
+
+    Flux<UserResponse> streamUser();
 }
